@@ -15,6 +15,7 @@ All routes below have `/api/v1/` prefix, trailing slashes, JSON bodies, session 
 - `records/`: GET only own/authored; POST `{appointment,summary,findings,diagnosis,treatment,prescription_notes,follow_up}`; PATCH own record with `correction_reason` creates immutable revision. No deletion.
 - `posts/`: GET public approved feed (own pending also visible to owner), POST/PATCH `{text,image?}` multipart; DELETE controlled removal. `POST {id}/react/ {}` toggle; `GET/POST {id}/comments/ {text}` doctor posts only; `POST {id}/report/ {reason}`. `POST providers/{id}/follow/ {}` doctor only.
 - `reviews/`: GET approved reviews filter `?provider=ID`, POST `{appointment,rating,text}`. One per completed consultation; moderation pending.
+- `diagnostic-reviews/`: GET approved reviews filter `?center=PROVIDER_ID`; patients can retrieve their own pending reviews with `?booking=BOOKING_ID`; POST `{booking,rating,text}`. One per completed diagnostic booking; moderation pending.
 - `advertisements/?placement=homepage|doctors|centers|feed`: GET currently active banners, all marked sponsored.
 - `GET dashboard/`: actual database status counts, consultations, unique_patients, active_chambers, active_tests, post_count, unread_messages, average_rating, waiting.
 

@@ -70,11 +70,17 @@ class ProviderSerializer(serializers.ModelSerializer):
     def get_average_rating(self, obj) -> float | None:
         from django.db.models import Avg
 
+        if obj.user.role == "center":
+            return m.DiagnosticReview.objects.filter(
+                booking__test__provider=obj, status="published"
+            ).aggregate(value=Avg("rating"))["value"]
         return m.Review.objects.filter(appointment__provider=obj, status="published").aggregate(
             value=Avg("rating")
         )["value"]
 
     def get_review_count(self, obj) -> int:
+        if obj.user.role == "center":
+            return m.DiagnosticReview.objects.filter(booking__test__provider=obj, status="published").count()
         return m.Review.objects.filter(appointment__provider=obj, status="published").count()
 
     def validate_avatar(self, value):
@@ -207,11 +213,15 @@ class DiagnosticBookingSerializer(serializers.ModelSerializer):
     provider = serializers.IntegerField(source="test.provider_id", read_only=True)
     provider_name = serializers.CharField(source="test.provider.user.full_name", read_only=True)
     patient_name = serializers.CharField(source="patient.full_name", read_only=True)
+    has_review = serializers.SerializerMethodField()
 
     class Meta:
         model = m.DiagnosticBooking
         fields = "__all__"
         read_only_fields = ["patient", "price", "turnaround_hours", "requires_sample", "status"]
+
+    def get_has_review(self, obj) -> bool:
+        return hasattr(obj, "review")
 
 
 class QueueEntrySerializer(serializers.ModelSerializer):
@@ -465,6 +475,37 @@ class ReviewSerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         if user.role != "patient" or value.patient_id != user.pk or value.status != "completed":
             raise serializers.ValidationError("Only your completed consultations are eligible.")
+        return value
+
+
+class DiagnosticReviewSerializer(serializers.ModelSerializer):
+    center = serializers.IntegerField(source="booking.test.provider_id", read_only=True)
+    center_name = serializers.CharField(source="booking.test.provider.user.full_name", read_only=True)
+    patient_name = serializers.SerializerMethodField()
+    status = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = m.DiagnosticReview
+        fields = [
+            "id",
+            "booking",
+            "center",
+            "center_name",
+            "patient_name",
+            "rating",
+            "text",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = ["status"]
+
+    def get_patient_name(self, obj) -> str:
+        return "Verified customer"
+
+    def validate_booking(self, value):
+        user = self.context["request"].user
+        if user.role != "patient" or value.patient_id != user.pk or value.status != "completed":
+            raise serializers.ValidationError("Only your completed diagnostic bookings are eligible.")
         return value
 
 

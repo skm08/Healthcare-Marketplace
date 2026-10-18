@@ -96,6 +96,13 @@ class ReviewAdmin(PostAdmin):
     readonly_fields = ["appointment", "rating", "text", "created_at", "updated_at"]
 
 
+@admin.register(m.DiagnosticReview)
+class DiagnosticReviewAdmin(PostAdmin):
+    list_display = ["id", "rating", "status", "created_at"]
+    list_filter = ["status"]
+    readonly_fields = ["booking", "rating", "text", "created_at", "updated_at"]
+
+
 @admin.register(m.Comment)
 class CommentAdmin(PostAdmin):
     list_display = ["id", "author", "published", "created_at"]

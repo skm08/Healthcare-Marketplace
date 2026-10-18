@@ -85,3 +85,20 @@ New authentication change awaiting regression results: password-reset token veri
 | `docker run --rm --ipc=host --network healthcare_dev_default --mount "type=bind,source=F:\Business Project\Healthcare Marketplace\frontend,target=/app" --mount type=volume,source=healthcare_dev_development_node_modules,target=/app/node_modules --workdir /app -e PLAYWRIGHT_BASE_URL=http://frontend:5173 mcr.microsoft.com/playwright:v1.64.1-noble npm run test:e2e` | Passed: all 4 browser tests in 1.7 minutes. Covers auth/profile/password, Bangla auth, patient appointment request and doctor confirmation, diagnostic booking and center confirmation, and hiding future-date check-in actions. Does not cover full service completion, medical-record/review completion, messaging, or scenarios C–F. Development-only rate-limit counters were reset after earlier repeated local reruns. |
 | Same Playwright command after adding the patient-doctor messaging journey | Passed: all 5 tests together in 2.0 minutes. Adds conversation initiation, patient message, provider reply, and unread-state checks. Run after restarting the development backend and resetting development-only auth throttle counters, since prior retries had consumed local throttles. |
 | `docker compose --env-file .env.production.example -f compose.prod.yaml build` | Passed after final UI updates: backend, expiry, and Caddy/static frontend images built; embedded React production bundle compiled. |
+
+## Diagnostic-center review feature — 2026-10-19
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py makemigrations marketplace` | Passed: created `marketplace.0003_diagnosticreview` for a review tied one-to-one to a diagnostic booking. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py migrate --noinput` | Passed against the development MySQL database; `marketplace.0003_diagnosticreview` applied. |
+| `docker compose -f compose.dev.yaml exec -T backend pytest apps/marketplace/tests/test_diagnostic_reviews.py -q` | Passed against MySQL: 3 tests in 86.94 s. Covers patient eligibility, non-patient denial, duplicate prevention, public moderation visibility, private pending review access, and center rating summaries. One existing Django URLField transitional deprecation warning. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py seed_demo` | Passed: development dataset populated with 20 patients, 10 doctors, 10 centers, test listings, and completed doctor/center review data. |
+| Seed-count query over `DiagnosticReview` and related booking/provider data | Passed: 20 demo diagnostic reviews, all published and linked to completed center bookings. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py check` | Passed: no issues. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn` | Passed after adding explicit schema types/read-only status handling; no warnings or errors. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py makemigrations --check --dry-run` | Passed: no model changes missing from migrations. |
+| `docker compose -f compose.dev.yaml exec -T backend ruff check apps/marketplace` and `ruff format --check apps/marketplace` | Passed: all checks passed; 24 files formatted. |
+| `docker compose -f compose.dev.yaml exec -T frontend npm run typecheck`, `npm run lint`, `npm test -- --run` | Passed: TypeScript and ESLint checks clean; 29 tests across 3 files. |
+| `docker compose -f compose.dev.yaml exec -T frontend npm run build` | Passed: TypeScript and optimized Vite production build completed (1,996 modules). |
+| Full backend suite/coverage after this feature | Not run in this feature session. The previous 82-test/88% measurement predates this feature and must not be presented as current coverage. |

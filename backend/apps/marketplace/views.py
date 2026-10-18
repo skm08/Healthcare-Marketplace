@@ -33,6 +33,13 @@ class PublicRead(permissions.BasePermission):
         return request.method in permissions.SAFE_METHODS or request.user.is_authenticated
 
 
+class PatientReviewPermissions(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.method in permissions.SAFE_METHODS or (
+            request.user.is_authenticated and request.user.role == "patient"
+        )
+
+
 class ProviderViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = s.ProviderSerializer
     permission_classes = [PublicRead]
@@ -682,6 +689,46 @@ class ReviewViewSet(
         return (
             qs.filter(appointment__provider_id=provider) if provider and provider.isdigit() else qs
         ).order_by("-created_at")
+
+
+class DiagnosticReviewViewSet(
+    mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    serializer_class = s.DiagnosticReviewSerializer
+    permission_classes = [PatientReviewPermissions]
+    queryset = m.DiagnosticReview.objects.select_related("booking__test__provider__user", "booking__patient")
+
+    def get_queryset(self):
+        query = Q(
+            status="published",
+            booking__test__provider__verification="approved",
+            booking__test__provider__user__is_active=True,
+        )
+        if self.request.user.is_authenticated:
+            query |= Q(booking__patient=self.request.user)
+        qs = self.queryset.filter(query)
+        center = self.request.query_params.get("center")
+        booking = self.request.query_params.get("booking")
+        if center and center.isdigit():
+            qs = qs.filter(booking__test__provider_id=center)
+        if booking and booking.isdigit() and self.request.user.is_authenticated:
+            qs = qs.filter(booking_id=booking, booking__patient=self.request.user)
+        return qs.order_by("-created_at")
+
+    def perform_create(self, serializer):
+        if self.request.user.role != "patient":
+            raise PermissionDenied("Only patients may submit diagnostic-center reviews.")
+        with transaction.atomic():
+            booking = (
+                m.DiagnosticBooking.objects.select_for_update()
+                .select_related("test__provider")
+                .get(pk=serializer.validated_data["booking"].pk)
+            )
+            if booking.patient_id != self.request.user.pk or booking.status != "completed":
+                raise ValidationError({"booking": "Only your completed diagnostic bookings are eligible."})
+            if m.DiagnosticReview.objects.filter(booking=booking).exists():
+                raise ValidationError({"booking": "This completed booking has already been reviewed."})
+            serializer.save(booking=booking)
 
 
 class AdvertisementViewSet(viewsets.ReadOnlyModelViewSet):

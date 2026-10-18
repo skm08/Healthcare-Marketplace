@@ -19,6 +19,7 @@ for route, view, basename in [
     ("records", views.MedicalRecordViewSet, "record"),
     ("posts", views.PostViewSet, "post"),
     ("reviews", views.ReviewViewSet, "review"),
+    ("diagnostic-reviews", views.DiagnosticReviewViewSet, "diagnostic-review"),
     ("advertisements", views.AdvertisementViewSet, "advertisement"),
 ]:
     router.register(route, view, basename=basename)

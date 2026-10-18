@@ -4,6 +4,8 @@ A Django 5.2 / Django REST Framework modular monolith with a React + TypeScript 
 
 **Implementation and verification status:** See [the checklist](docs/IMPLEMENTATION_STATUS.md) and [open issues](docs/OPEN_ISSUES.md). This repository is an engineering implementation, not a legal, clinical, or independent security certification. Do not process real patient data until the launch controls in [SECURITY.md](docs/SECURITY.md) are satisfied.
 
+For a feature inventory, repository map, development workflow, coding-agent guidance, and current limitations, start with [AGENTS.md](AGENTS.md) and the [project guide](docs/PROJECT_GUIDE.md).
+
 ## Start development
 
 Install Docker Desktop with Linux containers and Docker Compose. No local MySQL installation is needed. From the repository root:
@@ -56,3 +58,4 @@ Production is a separate deployment with HTTPS, secure cookies, a private databa
 - [Development](docs/DEVELOPMENT.md), [Docker](docs/DOCKER.md), [testing](docs/TESTING.md)
 - [Production deployment](docs/DEPLOYMENT.md), [backup/restore](docs/BACKUP_RESTORE.md), [security](docs/SECURITY.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md), [verification evidence](docs/VERIFICATION.md), [open issues](docs/OPEN_ISSUES.md)
+- [AI agent and developer project guide](docs/PROJECT_GUIDE.md), [repository agent instructions](AGENTS.md)

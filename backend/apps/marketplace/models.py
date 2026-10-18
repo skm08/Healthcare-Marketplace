@@ -314,6 +314,17 @@ class Review(Timestamped):
     )
 
 
+class DiagnosticReview(Timestamped):
+    """Patient feedback tied to a completed diagnostic booking, never an unverified visit."""
+
+    booking = models.OneToOneField(DiagnosticBooking, on_delete=models.PROTECT, related_name="review")
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    text = models.TextField(blank=True, max_length=2000)
+    status = models.CharField(
+        max_length=12, default="pending", choices=[(x, x) for x in ["pending", "published", "rejected"]]
+    )
+
+
 class ContentReport(Timestamped):
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     post = models.ForeignKey(Post, null=True, blank=True, on_delete=models.PROTECT)

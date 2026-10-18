@@ -37,7 +37,9 @@ docker compose -f compose.dev.yaml exec frontend npm run lint
 docker compose -f compose.dev.yaml exec frontend npm test -- --run
 ```
 
-Demo accounts are `patient@demo.example`, `doctor@demo.example`, and `center@demo.example`, each using `DemoOnly!Change2026`. They exist only after seeding and must never be used outside local development. The seed command refuses execution when `DEBUG=False`. Seed profiles explicitly use fictional registration identifiers. Re-running reuses named demo accounts.
+The seed creates 20 patients with complete contact/profile fields and initials avatars, 10 fictional doctors with profile details, chambers, weekly schedules and experience, and 10 fictional diagnostic centers with four tests each. It also creates doctor education posts, patient posts, comments/reactions, completed-visit doctor and center reviews, and sample appointments, a queue, messages and a diagnostic booking. Doctor/center verification is marked approved only so local discovery and booking journeys can be demonstrated; every profile and identifier is explicitly fictional.
+
+The primary accounts are `patient@demo.example`, `doctor@demo.example`, and `center@demo.example`; additional accounts use `patient02`–`patient20`, `doctor02`–`doctor10`, and `center02`–`center10` at `demo.example`. Newly created accounts use `DemoOnly!Change2026`. They exist only after seeding and must never be used outside local development. The seed command refuses execution when `DEBUG=False` and is safe to rerun.
 
 ## Dependency changes
 

@@ -45,3 +45,12 @@ Current sequence: continue testing remaining authorization/content/profile-image
 - [x] Development/production Compose sources and required documentation created.
 
 Detailed evidence: [VERIFICATION.md](VERIFICATION.md). Remaining work: [OPEN_ISSUES.md](OPEN_ISSUES.md). Update this file from actual results rather than planned checks.
+
+## Diagnostic-center reviews and developer handoff — 2026-10-19 (Asia/Dhaka)
+
+- Added `DiagnosticReview`, linked one-to-one to a diagnostic booking, with a forward migration. Patients may submit only for their own completed booking. Booking row locking and the unique relation prevent duplicate review submission; the API rejects non-patient roles and does not accept client-supplied status.
+- Added `diagnostic-reviews/`: published reviews are public for approved, active centers; patients may read their own pending review. Django Admin can moderate. Center provider profiles aggregate approved diagnostic review ratings.
+- Added the patient booking-page review action and diagnostic-center profile reviews/rating display. The demo seed now creates two published center reviews per demo center, each backed by a completed booking.
+- This development session passed 3 focused MySQL diagnostic-review tests. The seed ran successfully and a database query verified 20 published center reviews linked to 20 completed demo bookings. Frontend typecheck, lint, all 29 unit tests, and production build passed. Django system check, OpenAPI validation, migration drift check, and Ruff check/format passed. See the timestamped evidence in [VERIFICATION.md](VERIFICATION.md).
+- The full backend suite and coverage gate were not rerun after adding diagnostic reviews. The earlier 82-test/88% result remains historical evidence only, not the current total or coverage.
+- A durable AI/developer workflow and feature inventory are in [PROJECT_GUIDE.md](PROJECT_GUIDE.md); repository-level agent instructions are in [AGENTS.md](../AGENTS.md).
