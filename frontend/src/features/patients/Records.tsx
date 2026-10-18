@@ -1,0 +1,14 @@
+import {useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {LockKeyhole} from 'lucide-react';
+import {api,list,send} from '../../api/client';
+import type {Page,Row} from '../../types';
+import {Empty,Heading,Pagination,QueryState} from '../../components/ui';
+import {Form} from '../../components/Form';
+import type {Field} from '../../components/Form';
+import {useAuth} from '../auth/context';
+import {useI18n} from '../../i18n';
+import {dateTime,human} from '../../utils/format';
+const fields:Field[]=['summary','findings','diagnosis','treatment','prescription_notes','follow_up'].map(name=>({name,label:human(name),type:'textarea',required:name==='summary'}));
+export default function Records(){const{user}=useAuth();const{t}=useI18n();const[params]=useSearchParams();const[page,setPage]=useState(1);const[edit,setEdit]=useState<number|null>(null);const client=useQueryClient();const query=useQuery({queryKey:['records',page],queryFn:()=>api<Page<Row>>(`records/?page=${page}`)});return <div className="container section narrow"><Heading title={t('records')}>Private records authored by your treating clinician. Sensitive access is audited.</Heading><div className="notice"><LockKeyhole size={18}/>Records are shared only with the patient and authorized authoring doctor.</div>{user?.role==='doctor'&&<details className="card" open={Boolean(params.get('appointment'))}><summary>Create consultation record</summary><Form fields={[{name:'appointment',label:'Completed appointment ID',type:'number',required:true,min:1},...fields]} initial={{appointment:params.get('appointment')||''}} onSubmit={async values=>{await send('records/',values);await client.invalidateQueries({queryKey:['records']});}}/></details>}<QueryState query={query}>{list(query.data).length?list(query.data).map(record=><article className="card" key={record.id}><div className="list-row"><div><span className="eyebrow">CONSULTATION #{String(record.appointment)}</span><h2>{dateTime(record.consultation_date||record.created_at)}</h2></div>{user?.role==='doctor'&&<button className="button secondary small" onClick={()=>setEdit(edit===record.id?null:record.id)}>Record correction</button>}</div>{edit===record.id?<Form fields={[...fields,{name:'correction_reason',label:'Reason for correction (prior version retained)',type:'textarea',required:true}]} initial={record} onSubmit={async values=>{await send(`records/${record.id}/`,values,'PATCH');setEdit(null);await client.invalidateQueries({queryKey:['records']});}}/>:<dl>{fields.map(field=><div key={field.name}><dt>{field.label}</dt><dd className="preserve-lines">{String(record[field.name]||'Not recorded')}</dd></div>)}</dl>}</article>):<Empty title="No medical records available"/>}<Pagination page={page} setPage={setPage} hasNext={Boolean(query.data?.next)}/></QueryState></div>}

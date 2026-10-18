@@ -1,0 +1,21 @@
+# Domain API contract
+
+All routes below have `/api/v1/` prefix, trailing slashes, JSON bodies, session cookies and CSRF header `X-CSRFToken`. Lists use DRF pagination `{count,next,previous,results}`. Errors use DRF validation responses. Dates ISO 8601; displayed Asia/Dhaka. Monetary strings are BDT.
+
+- `GET providers/?role=doctor|center&search=&district=&specialty=&verified=true&max_fee=&available_date=`; `GET providers/{id}/`; `GET/PATCH providers/me/`. Public provider fields: id,user (user ID), name,role,verification,title,specialty,bmdc,biography,qualifications,languages,district,address,avatar,phone. Only approved active providers are discoverable. Own profile editable without changing verification.
+- CRUD `credentials/` (multipart `file`, `kind`); private `GET credentials/{id}/download/`; administrative verification uses Django admin.
+- CRUD `experiences/`: institution,designation,start_date,end_date,current,description.
+- CRUD `chambers/`: provider,chamber name (`name`),address,district,phone,fee,duration_minutes,active. Owner provider assigned server-side. `GET chambers/?provider=ID`; `GET chambers/{id}/slots/?date=YYYY-MM-DD` returns `{slots:[{starts_at,ends_at}]}`.
+- CRUD `schedules/`: chamber,weekday (Monday=0),start_time,end_time,active. CRUD `exceptions/`: chamber,date,closed,start_time,end_time.
+- CRUD/read `appointments/`: request `{chamber,starts_at}`; fields patient,provider,chamber,starts_at,ends_at,status,fee,expires_at. `POST appointments/{id}/transition/ {status}`. `POST appointments/{id}/check_in/ {}` creates queue entry.
+- CRUD `tests/`: provider,name,category,description,price,turnaround_hours,preparation,available,requires_sample; `GET tests/?provider=ID&search=`.
+- `diagnostic-bookings/`: POST `{test,preferred_at}`, GET owned bookings; `POST {id}/transition/ {status}` and `POST {id}/check_in/ {}`. Price and turnaround snapshots read-only.
+- `queues/`: GET participant/provider queues; POST provider creates `{date,chamber?,category?,capacity?,baseline_minutes?}`. GET `{id}/` includes own entries for patient and all entries for owning provider. `POST {id}/entry/ {appointment?,diagnostic_booking?,walk_in_label?}`; `POST {id}/change/ {entry,status}`; `POST {id}/pause/ {paused:true}`; `GET {id}/estimate/?entry=ID`. Queue entry statuses waiting,in_service,completed,skipped,no_show,cancelled. Diagnostic check-in allocates a serial through this queue service. Doctor active capacity is shared across chambers for a service date. Estimates never contain other patient names.
+- `conversations/`: GET inbox (`unread_count`); POST `{recipient:USER_ID}`. `GET {id}/messages/?after=ID` incremental list; `POST {id}/messages/ {text}` or multipart image; `POST {id}/read/ {through:RECEIVED_MESSAGE_ID}` advances only through the received message selected by the client, leaving later unseen messages unread. `POST {id}/report/ {reason}`. Image messages return `image_url`, which must be fetched through the authorized conversation endpoint.
+- `records/`: GET only own/authored; POST `{appointment,summary,findings,diagnosis,treatment,prescription_notes,follow_up}`; PATCH own record with `correction_reason` creates immutable revision. No deletion.
+- `posts/`: GET public approved feed (own pending also visible to owner), POST/PATCH `{text,image?}` multipart; DELETE controlled removal. `POST {id}/react/ {}` toggle; `GET/POST {id}/comments/ {text}` doctor posts only; `POST {id}/report/ {reason}`. `POST providers/{id}/follow/ {}` doctor only.
+- `reviews/`: GET approved reviews filter `?provider=ID`, POST `{appointment,rating,text}`. One per completed consultation; moderation pending.
+- `advertisements/?placement=homepage|doctors|centers|feed`: GET currently active banners, all marked sponsored.
+- `GET dashboard/`: actual database status counts, consultations, unique_patients, active_chambers, active_tests, post_count, unread_messages, average_rating, waiting.
+
+Messaging permits text and validated image only (no arbitrary attachments), resolving conflicting requirements in favor of the explicitly requested text and image feature. Providers may not share patient-identifiable clinical information through provider conversations. Credentials accept re-encoded images only in this initial implementation; PDF support requires malware scanning before introduction.

@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+
+test('patient registers, logs in, edits profile, changes password and logs out on mobile', async ({ page }) => {
+  const email = `browser-patient-${Date.now()}@example.test`;
+  const password = 'Mango!River#Cobalt82';
+  const newPassword = 'Frost!Harbor#Pine704';
+  await page.goto('/register');
+  await page.getByLabel(/Email address/).fill(email);
+  await page.getByLabel(/^Password/).fill(password);
+  await page.getByLabel(/Full name/).fill('Amina Demo Patient');
+  await page.getByLabel(/Mobile number/).fill('01712345678');
+  await page.getByLabel(/Account type/).selectOption('patient');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('status')).toContainText('Account created');
+  await page.getByLabel(/Email address/).fill(email);
+  await page.getByLabel(/^Password/).fill(password);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('navigation', { name: 'Account navigation' }).getByRole('link', { name: 'My profile' }).click();
+  await expect(page.getByLabel(/Full name/)).toHaveValue('Amina Demo Patient');
+  await page.getByLabel('District').selectOption('Dhaka');
+  await page.getByLabel('Gender').selectOption('undisclosed');
+  await page.getByLabel('Address', { exact: true }).fill('Fictional development-only address');
+  await page.getByRole('button', { name: 'Save changes' }).first().click();
+  await expect(page.getByRole('status').first()).toHaveText('Saved successfully.');
+  await page.reload();
+  await expect(page.getByLabel('Address', { exact: true })).toHaveValue('Fictional development-only address');
+  await page.getByLabel(/Current password/).fill(password);
+  await page.getByLabel(/New password/).fill(newPassword);
+  await page.getByRole('button', { name: 'Save changes' }).last().click();
+  await expect(page.getByRole('status').last()).toHaveText('Saved successfully.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/records');
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel(/Email address/).fill(email);
+  await page.getByLabel(/^Password/).fill(newPassword);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page).toHaveURL(/\/records$/);
+  await expect(page.getByRole('heading', { name: 'Medical history', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).click();
+});
+
+test('mobile login translates to Bangla and incomplete recovery links fail safely', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'বাংলা', exact: true }).click();
+  await expect(page.getByLabel(/ইমেইল ঠিকানা/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'লগ ইন', exact: true })).toBeVisible();
+  await page.goto('/reset-password?uid=incomplete');
+  await expect(page.getByRole('alert')).toContainText('link is incomplete');
+  await expect(page.getByRole('button', { name: 'Reset password' })).toHaveCount(0);
+});

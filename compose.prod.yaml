@@ -1,0 +1,107 @@
+name: ${COMPOSE_PROJECT_NAME:-healthcare_prod}
+x-application: &application
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  mem_limit: 768m
+  cpus: 1.0
+  networks: [application, database]
+  environment: &production_environment
+    DJANGO_DEBUG: "False"
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set a production secret}
+    DJANGO_ALLOWED_HOSTS: ${DOMAIN:?Set a real public domain},localhost,backend
+    DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOMAIN:?Set a real public domain}
+    PUBLIC_ORIGIN: https://${DOMAIN:?Set a real public domain}
+    DATABASE_ENGINE: mysql
+    MYSQL_DATABASE: ${MYSQL_DATABASE:-healthcare}
+    MYSQL_USER: ${MYSQL_USER:-healthcare}
+    MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a database password}
+    MYSQL_HOST: db
+    MYSQL_PORT: "3306"
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+    EMAIL_HOST: ${EMAIL_HOST:?Configure SMTP}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:?Configure SMTP user}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:?Configure SMTP password}
+    EMAIL_USE_TLS: "True"
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?Configure sender}
+  volumes:
+    - public_media:/app/media/public
+    - private_media:/app/media/private
+    - static_files:/app/staticfiles
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-storage-engine=InnoDB"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-healthcare}
+      MYSQL_USER: ${MYSQL_USER:-healthcare}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a database password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a separate database root password}
+    volumes: ["production_database:/var/lib/mysql"]
+    networks: [database]
+    mem_limit: 1536m
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+  backend:
+    <<: *application
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+  expiry:
+    <<: *application
+    command: ["python", "/opt/expire_loop.py"]
+    depends_on:
+      backend:
+        condition: service_healthy
+  proxy:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      target: production
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set a real public domain}
+      ACME_EMAIL: ${ACME_EMAIL:?Set a certificate contact email}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - public_media:/srv/public:ro
+      - static_files:/srv/static:ro
+    networks: [application]
+    mem_limit: 256m
+    cpus: 0.5
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      backend:
+        condition: service_healthy
+networks:
+  application:
+  database:
+    internal: true
+volumes:
+  production_database:
+  public_media:
+  private_media:
+  static_files:
+  caddy_data:
+  caddy_config:

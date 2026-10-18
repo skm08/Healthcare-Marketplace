@@ -1,0 +1,20 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps/marketplace/tests"]
+markers = ["mysql: requires a real MySQL database", "concurrency: concurrent transaction integration tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+exclude = ["*/migrations/*", ".venv", "*/.venv/*"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/migrations/*", "*/tests/*", "*/management/commands/seed_demo.py"]
+
+[tool.coverage.report]
+show_missing = true

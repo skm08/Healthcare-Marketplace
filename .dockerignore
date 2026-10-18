@@ -1,0 +1,17 @@
+.git
+.env*
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+**/.tools
+**/*.tsbuildinfo
+**/coverage
+**/htmlcov
+backend/media
+backend/staticfiles
+backups
+secrets
+**/*.sqlite3
