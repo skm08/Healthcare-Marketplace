@@ -79,6 +79,7 @@ Detailed diagrams and request boundaries: [ARCHITECTURE.md](ARCHITECTURE.md). Da
 
 - Public pages include home, provider directories/details, content feed, authentication, and informational/privacy/terms pages. Authenticated areas cover patient dashboards/profiles/visits/queues/records/messages/content and provider management.
 - Shared loading, error, empty, form, badge, and pagination components are in `frontend/src/components/`.
+- A 2026-10-21 design pass adds responsive public/workspace shells, verified provider cards, URL-backed provider filters, a real diagnostic test catalog, shared teal/slate tokens, and core Bangla/English strings. It is partial route-by-route UX work; see [FRONTEND_REDESIGN.md](FRONTEND_REDESIGN.md) and [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md).
 - English and Bangla translations cover primary navigation and key authentication/patient flows. The localization audit is incomplete. Public metadata is available, but client-rendered discovery pages have SEO limits; see [ARCHITECTURE.md](ARCHITECTURE.md#seo).
 
 The intended role/object permission contract is [PERMISSIONS.md](PERMISSIONS.md); endpoint shapes are [API_CONTRACT.md](API_CONTRACT.md).

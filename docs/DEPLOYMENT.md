@@ -21,12 +21,15 @@ docker compose --env-file .env.production -f compose.prod.yaml run --rm backend 
 docker compose --env-file .env.production -f compose.prod.yaml run --rm backend python manage.py collectstatic --noinput
 docker compose --env-file .env.production -f compose.prod.yaml run --rm backend python manage.py check --deploy --fail-level WARNING
 docker compose --env-file .env.production -f compose.prod.yaml run --rm backend python manage.py createsuperuser
+docker compose --env-file .env.production -f compose.prod.yaml run --rm backend python manage.py setup_admin_groups
 docker compose --env-file .env.production -f compose.prod.yaml up -d --wait
 ```
 
 Visit `https://YOUR_DOMAIN/`, `/api/v1/health/`, and `/admin/`. Verify cookie flags, login/logout/CSRF, profile permissions, uploads, queue freshness, password reset delivery, and expiring reservations. Use synthetic accounts until all checks pass. Never seed production demo data.
 
 Caddy obtains and renews TLS automatically when DNS and ports are correct. Persist `caddy_data`; private keys are not committed. Keep Django reachable only over the private Docker network because Django trusts the proxy's forwarded protocol header. Deploy the proxy and Django as one controlled trust boundary. Do not publish backend or MySQL ports.
+
+The Unfold theme assets are collected with the rest of Django static files and served by Caddy under `/static/`; `/admin/` is reverse-proxied to Gunicorn. After deployment, sign in over HTTPS and confirm theme CSS/JS, CSRF-protected form submission, session cookie flags, and authorized credential downloads. Keep admin access behind the configured network gateway/MFA controls; do not expose broad staff groups by default. See [ADMIN_PANEL.md](ADMIN_PANEL.md).
 
 ## Secrets
 

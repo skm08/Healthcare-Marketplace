@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.templatetags.static import static
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -26,7 +27,9 @@ if not DEBUG and any(not origin.startswith("https://") for origin in CSRF_TRUSTE
     raise ImproperlyConfigured("Production CSRF origins must use HTTPS.")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "unfold.apps.BasicAppConfig",
+    "unfold.contrib.inlines",
+    "apps.core.admin_config.HealthcareAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -54,7 +57,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -65,6 +68,280 @@ TEMPLATES = [
         },
     }
 ]
+
+UNFOLD = {
+    "SITE_TITLE": "Healthcare Marketplace BD | Operations",
+    "SITE_HEADER": "Healthcare Marketplace BD",
+    "SITE_SUBHEADER": "Operations control center",
+    "SITE_SYMBOL": "health_and_safety",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": False,
+    "BORDER_RADIUS": "10px",
+    "COLORS": {
+        "primary": {
+            "50": "oklch(97.7% .016 181)",
+            "100": "oklch(95.2% .035 181)",
+            "200": "oklch(90.5% .065 181)",
+            "300": "oklch(82.8% .095 181)",
+            "400": "oklch(72.5% .105 181)",
+            "500": "oklch(61.5% .095 181)",
+            "600": "oklch(51.5% .082 181)",
+            "700": "oklch(43.5% .070 181)",
+            "800": "oklch(37.5% .060 181)",
+            "900": "oklch(32.5% .052 181)",
+            "950": "oklch(24.5% .042 181)",
+        }
+    },
+    "DASHBOARD_CALLBACK": "apps.core.admin_dashboard.dashboard_callback",
+    "STYLES": [lambda request: static("admin/css/healthcare-admin.css")],
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "Overview",
+                "separator": True,
+                "collapsible": False,
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": "/admin/",
+                        "permission": "apps.core.admin_navigation.can_access_dashboard",
+                    },
+                ],
+            },
+            {
+                "title": "User management",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "All users",
+                        "icon": "group",
+                        "link": "/admin/accounts/user/",
+                        "permission": "apps.core.admin_navigation.can_view_users",
+                    },
+                    {
+                        "title": "Patients",
+                        "icon": "person",
+                        "link": "/admin/accounts/user/?role__exact=patient",
+                        "permission": "apps.core.admin_navigation.can_view_users",
+                    },
+                    {
+                        "title": "Doctors",
+                        "icon": "medical_services",
+                        "link": "/admin/accounts/user/?role__exact=doctor",
+                        "permission": "apps.core.admin_navigation.can_view_users",
+                    },
+                    {
+                        "title": "Diagnostic centers",
+                        "icon": "biotech",
+                        "link": "/admin/accounts/user/?role__exact=center",
+                        "permission": "apps.core.admin_navigation.can_view_users",
+                    },
+                    {
+                        "title": "Suspended accounts",
+                        "icon": "person_off",
+                        "link": "/admin/accounts/user/?is_active__exact=0",
+                        "permission": "apps.core.admin_navigation.can_view_users",
+                    },
+                ],
+            },
+            {
+                "title": "Provider verification",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Doctor and center profiles",
+                        "icon": "verified_user",
+                        "link": "/admin/marketplace/providerprofile/",
+                        "permission": "apps.core.admin_navigation.can_verify_providers",
+                    },
+                    {
+                        "title": "Pending doctor approvals",
+                        "icon": "pending_actions",
+                        "link": "/admin/marketplace/providerprofile/?verification__exact=pending&user__role__exact=doctor",
+                        "permission": "apps.core.admin_navigation.can_verify_providers",
+                    },
+                    {
+                        "title": "Pending center approvals",
+                        "icon": "pending_actions",
+                        "link": "/admin/marketplace/providerprofile/?verification__exact=pending&user__role__exact=center",
+                        "permission": "apps.core.admin_navigation.can_verify_providers",
+                    },
+                    {
+                        "title": "Private credentials",
+                        "icon": "lock",
+                        "link": "/admin/marketplace/credential/",
+                        "permission": "apps.core.admin_navigation.can_verify_providers",
+                    },
+                ],
+            },
+            {
+                "title": "Appointments and diagnostics",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Doctor appointments",
+                        "icon": "event",
+                        "link": "/admin/marketplace/appointment/",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                    {
+                        "title": "Requested appointments",
+                        "icon": "event_available",
+                        "link": "/admin/marketplace/appointment/?status__exact=requested",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                    {
+                        "title": "Diagnostic bookings",
+                        "icon": "biotech",
+                        "link": "/admin/marketplace/diagnosticbooking/",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                    {
+                        "title": "Requested diagnostics",
+                        "icon": "pending_actions",
+                        "link": "/admin/marketplace/diagnosticbooking/?status__exact=requested",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                    {
+                        "title": "Diagnostic services",
+                        "icon": "labs",
+                        "link": "/admin/marketplace/diagnostictest/",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                ],
+            },
+            {
+                "title": "Queue monitoring",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Service queues",
+                        "icon": "format_list_numbered",
+                        "link": "/admin/marketplace/servicequeue/",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                    {
+                        "title": "Queue entries",
+                        "icon": "more_time",
+                        "link": "/admin/marketplace/queueentry/",
+                        "permission": "apps.core.admin_navigation.can_view_operations",
+                    },
+                ],
+            },
+            {
+                "title": "Content moderation",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Posts",
+                        "icon": "article",
+                        "link": "/admin/marketplace/post/",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Patient posts",
+                        "icon": "patient_list",
+                        "link": "/admin/marketplace/post/?author__role__exact=patient",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Doctor posts",
+                        "icon": "medical_services",
+                        "link": "/admin/marketplace/post/?author__role__exact=doctor",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Comments",
+                        "icon": "comment",
+                        "link": "/admin/marketplace/comment/",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Doctor reviews",
+                        "icon": "star",
+                        "link": "/admin/marketplace/review/",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Center reviews",
+                        "icon": "reviews",
+                        "link": "/admin/marketplace/diagnosticreview/",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                    {
+                        "title": "Reactions",
+                        "icon": "favorite",
+                        "link": "/admin/marketplace/reaction/",
+                        "permission": "apps.core.admin_navigation.can_view_social_metadata",
+                    },
+                    {
+                        "title": "Doctor follows",
+                        "icon": "group_add",
+                        "link": "/admin/marketplace/follow/",
+                        "permission": "apps.core.admin_navigation.can_view_social_metadata",
+                    },
+                    {
+                        "title": "Content and abuse reports",
+                        "icon": "flag",
+                        "link": "/admin/marketplace/contentreport/",
+                        "permission": "apps.core.admin_navigation.can_moderate_content",
+                    },
+                ],
+            },
+            {
+                "title": "Communication metadata",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Conversations",
+                        "icon": "forum",
+                        "link": "/admin/marketplace/conversation/",
+                        "permission": "apps.core.admin_navigation.can_review_conversations",
+                    },
+                ],
+            },
+            {
+                "title": "Advertisements",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Campaigns",
+                        "icon": "campaign",
+                        "link": "/admin/marketplace/advertisement/",
+                        "permission": "apps.core.admin_navigation.can_manage_ads",
+                    },
+                    {
+                        "title": "Active campaigns",
+                        "icon": "check_circle",
+                        "link": "/admin/marketplace/advertisement/?campaign_state=active",
+                        "permission": "apps.core.admin_navigation.can_manage_ads",
+                    },
+                    {
+                        "title": "Expired campaigns",
+                        "icon": "history",
+                        "link": "/admin/marketplace/advertisement/?campaign_state=expired",
+                        "permission": "apps.core.admin_navigation.can_manage_ads",
+                    },
+                ],
+            },
+            {
+                "title": "Monitoring and security",
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Audit events",
+                        "icon": "policy",
+                        "link": "/admin/marketplace/auditevent/",
+                        "permission": "apps.core.admin_navigation.can_review_audit",
+                    },
+                ],
+            },
+        ],
+    },
+}
 WSGI_APPLICATION = "config.wsgi.application"
 if env("DATABASE_ENGINE", "mysql") == "sqlite":
     if not DEBUG:

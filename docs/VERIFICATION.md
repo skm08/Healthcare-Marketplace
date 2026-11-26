@@ -14,6 +14,29 @@ Implementation session date: 2026-10-17 (Asia/Dhaka).
 
 Further results must be appended after execution. No pending build, unexecuted test, or placeholder configuration is counted as a pass. Real-domain TLS, production SMTP, off-host backup restoration, encryption-at-rest, and independent legal/security review have not been performed in this development session.
 
+## Django Unfold administration panel — 2026-10-21
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `uv pip compile backend/requirements.in --output-file backend/requirements.lock --python-version 3.12 --generate-hashes --upgrade-package django-unfold` | Passed: locked `django-unfold==0.110.0`; Docker installed it successfully on Python 3.12. Official PyPI metadata lists Django 5.2 support. |
+| `docker compose -f compose.dev.yaml build backend` | Passed: Django/Unfold backend image built. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py makemigrations accounts --noinput` | Passed: created `accounts.0002_alter_user_options` for `manage_account_status`. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py migrate --noinput` | Passed on MySQL 8.4: applied the new account options migration; no tables or application data were reset. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py setup_admin_groups` | Passed: created/synchronized Provider Verification Staff, Operations Staff, Content Moderator, Advertisement Manager, and Security/Audit Reviewer groups. |
+| `docker compose -f compose.dev.yaml exec -T backend pytest apps/marketplace/tests/test_admin_panel.py apps/marketplace/tests/test_provider_verification.py -q` | Passed on MySQL: 16 tests. Covers non-staff denial, permitted provider review and verification audit, explicit provider-decision confirmation, admin detail/experience inline, account privilege field restrictions and confirmed status audit, booking read-only access, no clinical/message body exposure, report filtering, ad validation, dashboard counts, and idempotent group setup. One existing Django URLField transitional deprecation warning. |
+| Focused rerun `pytest` for `test_provider_decision_form_requires_confirmation`, `test_verification_staff_can_review_provider_but_cannot_edit_credentials`, `test_account_suspension_action_requires_confirmation_and_audits_change`, and `test_user_admin_prevents_staff_from_escalating_privileges` | Passed on MySQL: 4 tests after the final confirmation/form boundary updates. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py check` | Passed after Unfold inline and verification form wiring; no issues. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py makemigrations --check --dry-run` | Passed: no model changes missing from migrations. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py collectstatic --noinput` | Passed: copied 190 assets. Django emitted three duplicate standard admin JS destination warnings; Unfold's static directory is first in the static finder order. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py findstatic admin/css/healthcare-admin.css --verbosity 2` | Passed: resolved the custom CSS under `apps/core/static/admin/css/healthcare-admin.css`. |
+| PowerShell requests to `/admin/login/`, `/static/admin/css/healthcare-admin.css`, `/static/unfold/css/styles.css` via `http://localhost:5173` | Passed: login and both CSS files returned HTTP 200; HTML contained Healthcare Marketplace BD and the custom stylesheet. Browser visual check covered the branded Unfold login page. No privileged user was created for an authenticated dashboard screenshot. |
+| `docker compose -f compose.dev.yaml exec -T backend ruff check apps/accounts apps/core config apps/marketplace/admin.py apps/marketplace/tests/test_admin_panel.py` and corresponding `ruff format --check` | Passed after formatting/import fixes. |
+| `docker compose -f compose.dev.yaml exec -T backend env DJANGO_DEBUG=False DJANGO_SECRET_KEY='synthetic-deploy-check-key-0123456789-abcdef0123456789-abcdef' DJANGO_ALLOWED_HOSTS='example.test,localhost' DJANGO_CSRF_TRUSTED_ORIGINS='https://example.test' python manage.py check --deploy --fail-level WARNING` | Passed using synthetic secure settings; not a live domain/TLS deployment. |
+| `docker compose --env-file .env.production.example -f compose.prod.yaml config --quiet` | Passed: production Compose configuration validated with example values. |
+| `docker compose --env-file .env.production.example -f compose.prod.yaml build` | Passed: backend/Gunicorn, expiry, and Caddy/static frontend images built; Vite production bundle generated. |
+| `docker run --rm -e DOMAIN=example.com -e ACME_EMAIL=ops@example.com healthcare_prod-proxy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` | Passed: Caddy accepted the config with synthetic values. No certificate was requested. |
+| Full marketplace test suite/coverage and authenticated admin browser/E2E suite after this admin change | Not run. The 16-test admin/provider slice is the current scoped evidence; previous broader test/coverage results predate this change. |
+
 ## Continuation audit — 2026-10-18
 
 | Exact command/check | Actual result |
@@ -102,3 +125,33 @@ New authentication change awaiting regression results: password-reset token veri
 | `docker compose -f compose.dev.yaml exec -T frontend npm run typecheck`, `npm run lint`, `npm test -- --run` | Passed: TypeScript and ESLint checks clean; 29 tests across 3 files. |
 | `docker compose -f compose.dev.yaml exec -T frontend npm run build` | Passed: TypeScript and optimized Vite production build completed (1,996 modules). |
 | Full backend suite/coverage after this feature | Not run in this feature session. The previous 82-test/88% measurement predates this feature and must not be presented as current coverage. |
+
+## Django Unfold administration panel — 2026-10-21
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py check` | Passed: no issues after Unfold integration. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py migrate --noinput` | Passed against MySQL: applied the non-destructive user permission-options migration. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py makemigrations --check --dry-run` | Passed: no model changes missing from migrations. |
+| `docker compose -f compose.dev.yaml exec -T backend pytest apps/marketplace/tests/test_admin_panel.py apps/marketplace/tests/test_provider_verification.py -q` | Passed: 16 tests against MySQL; one existing Django URLField transitional deprecation warning. |
+| `docker compose -f compose.dev.yaml exec -T backend pytest apps/marketplace/tests/test_admin_panel.py -q` | Passed: 13 tests against MySQL, including database-derived 7/30-day dashboard series; same non-failing URLField warning. |
+| `docker compose -f compose.dev.yaml exec -T backend ruff check apps/core/admin_dashboard.py apps/marketplace/tests/test_admin_panel.py` and `ruff format --check ...` | Passed: checks clean and both files formatted. |
+| `docker compose -f compose.dev.yaml exec -T backend python manage.py collectstatic --noinput` | Passed: collected 190 files. Django reported known duplicate admin JS destination names between framework and Unfold assets; the admin login and both stylesheets returned HTTP 200 through the Vite same-origin proxy. |
+| Production Django `check --deploy --fail-level WARNING` with synthetic deployment settings | Passed. |
+| `docker compose --env-file .env.production.example -f compose.prod.yaml config --quiet` and `... build` | Passed: production Compose validates and backend, expiry, frontend-static, and proxy images build. |
+| Caddyfile validation in the built production proxy image | Passed for `example.com` with a synthetic contact address. |
+| Admin browser inspection | Admin login page and Unfold CSS were visually inspected; an authenticated dashboard browser/E2E test was not run and no dashboard screenshot was captured. |
+
+## Premium React frontend redesign — 2026-10-21
+
+| Exact command/check | Actual result |
+| --- | --- |
+| `docker compose -f compose.dev.yaml exec -T frontend npm run typecheck` | Passed: TypeScript project check completed with no diagnostics. |
+| `docker compose -f compose.dev.yaml exec -T frontend npm run lint` | Passed: ESLint completed with no findings. |
+| `docker compose -f compose.dev.yaml exec -T frontend npm test -- --run --maxWorkers=1` | Passed: 39 tests across 7 files, including patient/doctor/center dashboard metric checks. The single-worker limit avoids timeouts caused by competing Vite, TypeScript, build, and Vitest processes in the constrained development container. |
+| `docker compose -f compose.dev.yaml exec -T frontend npm run build` | Passed: Vite production bundle built (1,998 modules). CSS 44.52 kB (10.65 kB gzip); entry JS 259.71 kB (80.60 kB gzip); dashboard route chunk 6.47 kB (2.20 kB gzip); diagnostic catalog chunk 3.81 kB (1.54 kB gzip). |
+| Playwright responsive check in `mcr.microsoft.com/playwright:v1.64.1-noble`, targeting `http://frontend:5173` | Passed: one browser test measured homepage at 360, 390, 768, 1024, and 1440 px; checked mobile navigation, doctor/diagnostic directory layouts, diagnostic-filter disclosure, and a fictional doctor dashboard at 390/1440 px. No horizontal overflow was detected. The E2E test deliberately uses empty/fictional test-only API responses to check empty states and layouts without depending on seeded data. Screenshots are in ignored `frontend/test-results/`. |
+| Visual review of generated 390 px and 1440 px homepage and doctor-dashboard screenshots | Passed for public discovery and the fictional doctor dashboard: hierarchy, responsive grid, navigation, and spacing were reviewed. This is not a full visual audit of all authenticated workflows. |
+| Development API smoke observation during repeated browser QA | The existing anonymous API throttle returned HTTP 429 after repeated public page requests from the shared test address. The frontend displayed its request-error state; no throttle or backend behavior was changed in this visual-only task. |
+
+The build/test results above cover the redesigned shared shell and public discovery surfaces, not every page or end-to-end healthcare journey. Authenticated appointments, queues, messaging, medical-history editing, provider management, community actions, and their responsive error/empty states still need broader browser acceptance.

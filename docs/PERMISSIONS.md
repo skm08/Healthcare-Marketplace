@@ -21,6 +21,21 @@ The database/API is authoritative. Every object endpoint must filter by ownershi
 | Reviews | One doctor review per own completed consultation; one center review per own completed diagnostic booking | Read approved reviews | Read approved reviews | Explicit review moderation |
 | Advertisements | Public active placements | Public active placements | Public active placements | Advertisement management permission |
 
+## Django Admin staff roles
+
+The Unfold-themed `/admin/` interface retains server-side permission checks. Sidebar filters are convenience only; model admin permissions remain authoritative.
+
+| Group | Grant |
+| --- | --- |
+| Provider Verification Staff | `marketplace.verify_provider`, view provider and credential metadata; downloads pass through the existing authorized private-file endpoint |
+| Operations Staff | View users and suspend/reactivate non-staff accounts; read-only booking, test, queue, and conversation metadata |
+| Content Moderator | Moderate public post/comment/review states and public-content reports |
+| Advertisement Manager | Add/view/change advertisement campaigns; deletion is disabled |
+| Security/Audit Reviewer | View audit metadata and non-content conversation/report metadata |
+| Superuser | Django staff/group provisioning and full admin access; exceptional use only |
+
+Run `python manage.py setup_admin_groups` after migrations to create/synchronize these named groups, then assign them using a superuser. The command does not grant `is_staff` or create accounts. No group receives clinical-record or message-body access. For full details see [ADMIN_PANEL.md](ADMIN_PANEL.md).
+
 Exactly three public registration roles exist: patient, doctor, diagnostic center. Staff/superuser flags are internal Django privileges, not extra marketplace account types. Professional verification is distinct from email or phone verification. Entering a number does not verify ownership. Suspension prevents new public booking; historical records remain available to authorized owners according to retention policy.
 
 Patients cannot review unrelated or incomplete visits. Review status is server/admin controlled; pending reviews are visible only to their author, while the public receives approved reviews for active, approved providers. Doctors cannot change another doctor's chambers, schedules, records, or bookings. Centers cannot change another center's catalog or bookings. Neither object IDs nor UI route visibility confer authorization. API errors must avoid returning private object contents when denying access.

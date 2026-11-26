@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+<div class="hm-panel" style="max-width:760px;margin:2rem auto;padding:1.5rem">
+  <h1>Confirm {{ action_label }} accounts</h1>
+  <p>This action changes login access for the selected marketplace accounts and writes an audit event for each account changed.</p>
+  <p>Staff accounts, superusers, and your own account are protected from this action.</p>
+  <ul>{% for user_id in selected_ids %}<li>Account #{{ user_id }}</li>{% endfor %}</ul>
+  <form method="post">
+    {% csrf_token %}
+    {% for user_id in selected_ids %}<input type="hidden" name="_selected_action" value="{{ user_id }}">{% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="index" value="{{ action_index }}">
+    <input type="hidden" name="confirm_status_change" value="yes">
+    <button class="button default" type="submit">Confirm {{ action_label }}</button>
+    <a class="button cancel-link" href="{% url 'admin:accounts_user_changelist' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

@@ -49,6 +49,9 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ["username", "full_name"]
     objects = AccountManager()
 
+    class Meta:
+        permissions = [("manage_account_status", "Can suspend and reactivate marketplace accounts")]
+
 
 class RateLimitBucket(models.Model):
     """Shared, atomic limits for registration/recovery, even with multiple app workers."""

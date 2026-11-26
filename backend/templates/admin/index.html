@@ -1,0 +1,90 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}Operations dashboard | {{ site_title }}{% endblock %}
+
+{% block content %}
+<main class="hm-dashboard" aria-labelledby="hm-dashboard-title">
+  <header class="hm-dashboard__header">
+    <div>
+      <p class="hm-eyebrow">Healthcare Marketplace BD</p>
+      <h1 id="hm-dashboard-title">Operations overview</h1>
+      <p class="hm-muted">Current marketplace activity, based on platform records.</p>
+    </div>
+    <nav class="hm-range" aria-label="Dashboard date range">
+      <span>Trends</span>
+      <a href="{{ dashboard_range_7 }}" {% if chart_range_days == 7 %}aria-current="page"{% endif %}>7 days</a>
+      <a href="{{ dashboard_range_30 }}" {% if chart_range_days == 30 %}aria-current="page"{% endif %}>30 days</a>
+    </nav>
+  </header>
+
+  {% if operations_metrics %}
+  <section class="hm-metrics" aria-label="Marketplace key metrics">
+    {% for metric in operations_metrics %}
+    <article class="hm-metric hm-metric--{{ metric.tone }}">
+      <span>{{ metric.label }}</span>
+      <strong>{{ metric.value }}</strong>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="hm-empty"><h2>Welcome to the operations center</h2><p>Your account has access to the admin, but no dashboard data permissions are assigned. Ask an administrator to review your staff group.</p></section>
+  {% endif %}
+
+  {% if operations_charts %}
+  <section class="hm-charts" aria-label="Marketplace trends">
+    {% for chart in operations_charts %}
+    <article class="hm-panel">
+      <h2>{{ chart.title }}</h2>
+      <p class="hm-muted">{{ chart_range_days }}-day view</p>
+      <div class="hm-bars" role="list" aria-label="{{ chart.title }} data">
+        {% for point in chart.series %}
+        <div class="hm-bar" role="listitem" aria-label="{{ point.label }}: {{ point.value }}">
+          <span class="hm-bar__value">{{ point.value }}</span>
+          <div class="hm-bar__track"><span style="height:{{ point.percent }}%" data-value="{{ point.value }}"></span></div>
+          <span class="hm-bar__label">{{ point.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="hm-worklists">
+    {% if perms.marketplace.verify_provider %}
+    <article class="hm-panel">
+      <div class="hm-panel__heading"><div><h2>Provider reviews</h2><p class="hm-muted">Pending identity and credential decisions</p></div><a class="hm-link" href="{{ provider_admin_url }}">Open queue</a></div>
+      {% if provider_approvals %}<ul class="hm-list">
+        {% for provider in provider_approvals %}<li><span><strong>{{ provider.user.full_name }}</strong><small>{{ provider.get_specialty_display|default:provider.specialty|default:provider.user.get_role_display }}</small></span><span class="hm-status hm-status--pending">Pending</span></li>{% endfor %}
+      </ul>{% else %}<p class="hm-empty-inline">No provider requests are waiting for review.</p>{% endif %}
+    </article>
+    {% endif %}
+    {% if perms.marketplace.verify_provider %}
+    <article class="hm-panel">
+      <div class="hm-panel__heading"><div><h2>Recently approved providers</h2><p class="hm-muted">Latest platform verification decisions</p></div><a class="hm-link" href="{{ provider_admin_url }}">Provider profiles</a></div>
+      {% if recent_provider_approvals %}<ul class="hm-list">
+        {% for provider in recent_provider_approvals %}<li><span><strong>{{ provider.user.full_name }}</strong><small>{{ provider.user.get_role_display }} · {{ provider.updated_at|date:"M j, Y H:i" }}</small></span><span class="hm-status">Verified</span></li>{% endfor %}
+      </ul>{% else %}<p class="hm-empty-inline">No provider approvals have been recorded.</p>{% endif %}
+    </article>
+    {% endif %}
+    {% if perms.marketplace.view_contentreport %}
+    <article class="hm-panel">
+      <div class="hm-panel__heading"><div><h2>Flagged public content</h2><p class="hm-muted">Metadata only; report details remain in the restricted workflow</p></div><a class="hm-link" href="{{ reports_admin_url }}">Review reports</a></div>
+      {% if flagged_reports %}<ul class="hm-list">
+        {% for report in flagged_reports %}<li><span><strong>Report #{{ report.pk }} · Post #{{ report.post_id }}</strong><small>Reported {{ report.created_at|date:"M j, Y H:i" }}</small></span><span class="hm-status hm-status--danger">Unresolved</span></li>{% endfor %}
+      </ul>{% else %}<p class="hm-empty-inline">No unresolved public-content reports.</p>{% endif %}
+    </article>
+    {% endif %}
+  </section>
+
+  {% if admin_activity %}
+  <section class="hm-panel hm-activity">
+    <div class="hm-panel__heading"><div><h2>Recent administrative activity</h2><p class="hm-muted">Audit metadata only</p></div><a class="hm-link" href="/admin/marketplace/auditevent/">Audit log</a></div>
+    <div class="hm-table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>Record reference</th><th>When</th></tr></thead><tbody>
+      {% for event in admin_activity %}<tr><td>{{ event.action }}</td><td>{% if event.actor %}{{ event.actor.full_name }}{% else %}System{% endif %}</td><td>{{ event.object_type }} #{{ event.object_id }}</td><td>{{ event.created_at|date:"M j, Y H:i" }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

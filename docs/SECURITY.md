@@ -10,6 +10,8 @@ Public media and private credentials have separate storage roots and Docker volu
 
 The production proxy adds HSTS, content-type sniffing protection, a restrictive SPA Content Security Policy, referrer policy, and denied camera/microphone permissions. The application uses ORM parameterization and text rendering rather than interpreting user HTML. Request logging must exclude bodies, clinical text, passwords, and recovery-token query strings.
 
+Django Admin uses Django Unfold with least-privilege staff groups. Provider decisions use the existing row-locking admin workflow and metadata audit event. Booking and queue pages are read-only; moderation updates only existing status fields and audit metadata. Account status changes are limited to non-staff marketplace accounts and require a confirmation screen. General admins cannot browse medical records, message bodies, or conversation-linked report text. Conversations expose participant IDs and activity metadata only. Credential downloads continue through the existing authorized API endpoint. See [ADMIN_PANEL.md](ADMIN_PANEL.md) for the exact staff permission map.
+
 ## Required launch controls
 
 - Independently assess authentication, CSRF, object access, uploads, clinical audit trails, and concurrent transaction behavior against the exact release.

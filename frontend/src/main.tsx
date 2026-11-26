@@ -6,5 +6,6 @@ import {LanguageProvider} from './i18n';
 import {AuthProvider} from './features/auth/context';
 import App from './app/App';
 import './styles/index.css';
+import './styles/redesign.css';
 const client=new QueryClient({defaultOptions:{queries:{staleTime:30000,retry:1,refetchOnWindowFocus:true}}});
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={client}><BrowserRouter><LanguageProvider><AuthProvider><App/></AuthProvider></LanguageProvider></BrowserRouter></QueryClientProvider></StrictMode>);
